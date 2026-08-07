@@ -1,0 +1,175 @@
+---
+title: "Final Project"
+subtitle: "Tools for Data Science"
+author: "Caitlin Lynch"
+format: html
+self-contained: true
+execute: 
+  message: false
+  warning: false
+---
+
+In this project you will be working with R, SQL, and Python in the same document. We will use the data sets *`airlines`* and *`flights`* from the package *`nycflights13`*.
+
+1.  *Render* the empty file (to make sure everything is working)
+2.  Consistently *Render* the file each time you answer a question
+
+**In R, install the packages `nycflights13`, `sqldf`, `tidyverse` and load all of them and data sets `flights` and `airlines`**. Take your time to understand the data sets.
+
+```{r, warning=FALSE, message=FALSE}
+# Install code here - comment the code when you finish installation
+# install.packages(c("nycflights13","sqldf"))
+install.packages(c("nycflights13","sqldf","tidyverse"),repos = "http://cran.us.r-project.org")
+# Load all packages here
+library(data.table)
+library(ggplot2)
+library(nycflights13)
+library(tidyverse)
+library(sqldf)
+# Load the data here
+data("flights", package = "nycflights13")
+data("airlines", package = "nycflights13")
+
+```
+
+> ## **Question 1: List the name of airlines where the destination is MIA airport with their *average arrival delays* and sort them from the smallest to largest average arrival delays. Use data frames `flights` and `airlines`.**
+
+We shall solve this question using R, SQL, and Python.
+
+### R solution
+
+You can use the R command `inner_join()` to join two tables.
+
+```{r, warning=FALSE, message=FALSE}
+# Code here
+library(data.table)
+library(ggplot2)
+library(nycflights13)
+library(tidyverse)
+library(sqldf)
+# Load the data here
+data("flights", package = "nycflights13")
+data("airlines", package = "nycflights13")
+new_flights <- merge(flights, airlines)
+average_arrival_delay <- new_flights %>% filter(dest == 'MIA')%>% group_by(name) %>% summarise(
+    average = mean(arr_delay, na.rm = TRUE))
+print(average_arrival_delay)
+```
+
+### SQL solution
+
+Write your SQL query in the function `sqldf()`. For example,`sqldf("select * from relig_income")` list all rows in the data frame `relig_income`.
+
+```{r, warning=FALSE, message=FALSE }
+# Example
+# sqldf("select * from relig_income limit 3")
+# code here
+
+sqldf("SELECT f.dest, a. name, AVG(arr_delay) as AvgArrivalDelay
+FROM flights f
+JOIN airlines a on f.carrier = a.carrier
+WHERE f.dest = 'MIA'
+GROUP BY a.name
+ORDER BY AvgArrivalDelay")
+
+```
+
+### Python solution
+
+Use [pd.join()](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.join.html) from pandas. You can either import data from the R package into Python or use the data Python package [nycflights13](https://pypi.org/project/nycflights13/)
+
+```{python}
+# load python libraries 
+import numpy as np
+import math as mt
+import pandas as pd
+# load data
+from nycflights13 import flights
+from nycflights13 import airlines
+# code here
+new_flight_table = pd.merge(airlines,flights[['arr_delay', 'carrier', 'dest']], on = 'carrier', how='left')
+# Filtering by destination 'MIA'
+new_flight_table=new_flight_table[new_flight_table['dest']=='MIA'] 
+new_flight_table.groupby('name', as_index=False)['arr_delay'].mean()
+
+```
+
+> ## **Question 2: Plot the boxplot of the departure delays vs the name of airlines where the destination is MIA airport. Solve this question using R and Python.**
+
+### R solution
+
+Use ggplot
+
+```{r, warning=FALSE, message=FALSE}
+# code here
+library(data.table)
+library(ggplot2)
+library(nycflights13)
+library(tidyverse)
+library(sqldf)
+# Load the data here
+data("flights", package = "nycflights13")
+data("airlines", package = "nycflights13")
+# Merging the data frames flights and airlines into a new data frame
+new_flights <- merge(flights, airlines)
+# Making a new data frame with only flights with destination MIA
+dest_mia <- new_flights %>% filter(dest == 'MIA')
+# Boxplot
+ggplot(dest_mia, aes(x = name, y = dep_delay)) +
+      geom_boxplot(width = .5) +
+      labs(title = "Departure Delays by Airline", y = "Depature Delay (minutes)", x = "Airline") +
+      scale_y_continuous(limits = c(-20, 900))
+
+```
+
+### Python solution
+
+You can use [pandas.boxplot()](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.boxplot.html) or [seaborn.boxplot()](https://seaborn.pydata.org/generated/seaborn.boxplot.html). You can either import data from the R package into Python or use the data Python package [nycflights13](https://pypi.org/project/nycflights13/)
+
+```{python}
+# import python libraries
+import pandas as pd
+import matplotlib.pyplot as plt
+# data
+from nycflights13 import flights
+from nycflights13 import airlines
+# Boxplot
+new_flight_table = pd.merge(airlines,flights[['dep_delay', 'carrier', 'dest']], on = 'carrier', how='left')
+new_flight_table=new_flight_table[new_flight_table['dest']=='MIA'] 
+boxplot = new_flight_table.boxplot(column=['dep_delay'], by='name', figsize = (8,12))
+plt.xlabel("Airlines")
+plt.ylabel("Depature Delay Time (minutes)")
+plt.title("Delay time by Airline for MIA")
+plt.show()
+
+```
+
+> ## **Question 3: For each airlines, 1) find the month where the average departure delay time is the highest in the year. 2) Make a visualization to show the results. Solve this question using your preferred language R or Python.**
+
+```{python}
+# Do not forget to specify which language you will use
+# Python
+# load libraries 
+import math as mt
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+# load data
+from nycflights13 import flights
+from nycflights13 import airlines
+# 1) code here to find the months
+new_flight_table = pd.merge(airlines,flights[['dep_delay', 'month','carrier']], on = 'carrier', how='left')
+delay_airline_month = new_flight_table.groupby(["name", "month"])["dep_delay"].mean().reset_index()
+max_delay_month = delay_airline_month.loc[delay_airline_month.groupby('name')['dep_delay'].idxmax()]
+print(max_delay_month)
+# 2) code here to make the visualization
+pivot_df = max_delay_month.pivot(index='month', columns='name',values='dep_delay')
+pivot_df.plot.bar(grid=True, figsize=(8,6), width = 1.25)
+leg = plt.legend(loc='center left', bbox_to_anchor=(1.0, 0.5))
+plt.xlabel('Month')
+plt.ylabel('Average Depature Delay Time (minutes)')
+plt.title('Highest Average Delay Time Month by Airline')
+plt.tight_layout()
+plt.show()
+
+```
